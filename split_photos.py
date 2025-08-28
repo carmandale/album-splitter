@@ -112,6 +112,85 @@ def watershed_split(page_bgr, initial_mask):
     cv2.watershed(ws_input, markers)
     return markers
 
+def segment_photos(page_bgr, params, use_sam2=True):
+    """
+    Segment photos using SAM2 or fallback to OpenCV pipeline.
+    
+    Args:
+        page_bgr: Input image in BGR format
+        params: Dictionary with segmentation parameters
+        use_sam2: If True, try SAM2 first; if False, use OpenCV only
+        
+    Returns:
+        (masks, method_used, debug_data)
+        - masks: List of binary masks (uint8, 0-255) 
+        - method_used: "sam2" or "opencv_fallback"
+        - debug_data: Tuple for visualization (mask, prob) or None
+    """
+    
+    if use_sam2 and SAM2_AVAILABLE:
+        try:
+            print("🤖 Using SAM2 segmentation...")
+            
+            # Try SAM2 segmentation
+            photo_masks = segment_with_sam2(page_bgr, params["min_area_frac"])
+            
+            if len(photo_masks) > 1:
+                print(f"✅ SAM2 detected {len(photo_masks)} photos")
+                return photo_masks, "sam2", None
+            elif len(photo_masks) == 1:
+                # Single photo detected - check if it's too large (likely full page)
+                H, W = page_bgr.shape[:2]
+                mask = photo_masks[0]
+                area_frac = np.sum(mask > 0) / (H * W)
+                
+                if area_frac > 0.85:  # More than 85% is likely full page
+                    print(f"⚠️  SAM2 detected single large region ({area_frac:.1%}), trying fallback...")
+                else:
+                    print(f"✅ SAM2 detected single photo ({area_frac:.1%})")
+                    return photo_masks, "sam2", None
+            else:
+                print("⚠️  SAM2 detected no photos, trying fallback...")
+                
+        except Exception as e:
+            print(f"❌ SAM2 failed: {e}")
+            print("🔄 Falling back to OpenCV pipeline...")
+    
+    # Fallback to original OpenCV pipeline
+    print("🔧 Using OpenCV segmentation fallback...")
+    
+    # Original segmentation code (lines 217-242)
+    prob = build_photo_likelihood(page_bgr)
+    mask = threshold_mask(prob)
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (7,7))
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel, iterations=2)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=1)
+    mask = fill_holes(mask)
+
+    H, W = page_bgr.shape[:2]
+    min_area = (H * W) * params["min_area_frac"]
+    num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    keep = np.zeros_like(mask)
+    for i in range(1, num_labels):
+        if stats[i, cv2.CC_STAT_AREA] >= min_area:
+            keep[labels==i] = 255
+    mask = keep
+
+    markers = watershed_split(page_bgr, mask)
+    opencv_masks = []
+    for lab in np.unique(markers):
+        if lab <= 1: continue
+        comp = (markers==lab).astype(np.uint8)*255
+        area = int(comp.sum()//255)
+        if area >= min_area:
+            opencv_masks.append(comp)
+
+    if not opencv_masks:
+        opencv_masks = [mask.copy()]
+    
+    print(f"🔧 OpenCV detected {len(opencv_masks)} regions")
+    return opencv_masks, "opencv_fallback", (mask, prob)
+
 def trim_white_border(crop_bgr, threshold_L=0.93, pad=8):
     if crop_bgr.size == 0: return crop_bgr
     lab = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2LAB)
