@@ -381,8 +381,8 @@ def analyze_page(page_path, out_dir, params):
     page_meta = {"width": W, "height": H, "n_crops": len(crops)}
     return crops, page_meta, overlay, (mask, prob)
 
-def process_dataset(input_dir, output_dir, downscale_long=2600, min_area_frac=0.015):
-    params = {"downscale_long": downscale_long, "min_area_frac": min_area_frac}
+def process_dataset(input_dir, output_dir, downscale_long=2600, min_area_frac=0.015, use_sam2=True):
+    params = {"downscale_long": downscale_long, "min_area_frac": min_area_frac, "use_sam2": use_sam2}
     pages = []
     for root, dirs, files in os.walk(input_dir):
         for fn in files:
