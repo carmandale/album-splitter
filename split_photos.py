@@ -505,10 +505,39 @@ def main():
     p.add_argument("output", help="Output folder.")
     p.add_argument("--downscale-long", type=int, default=2600, help="Analyze on downscaled long-side (default 2600).")
     p.add_argument("--min-area-frac", type=float, default=0.015, help="Minimum component area as fraction of page (default 0.015).")
+    p.add_argument("--use-sam2", action="store_true", help="Use SAM2 for photo segmentation (requires SAM2 setup).")
+    p.add_argument("--no-sam2", action="store_true", help="Force OpenCV-only segmentation (disable SAM2).")
     args = p.parse_args()
 
+    # Determine SAM2 usage
+    use_sam2 = True  # Default to SAM2 if available
+    if args.no_sam2:
+        use_sam2 = False
+    elif args.use_sam2:
+        use_sam2 = True
+        # Check SAM2 availability when explicitly requested
+        if not SAM2_AVAILABLE:
+            print("❌ SAM2 not available. Install dependencies: uv pip install -r requirements.txt")
+            print("   Or run setup: python setup_sam2.py")
+            return
+    
+    # Show segmentation method
+    method = "SAM2" if (use_sam2 and SAM2_AVAILABLE) else "OpenCV"
+    print(f"🔧 Using {method} segmentation")
+    
+    if use_sam2 and SAM2_AVAILABLE:
+        # Initialize SAM2 and show model info
+        if initialize_sam2():
+            model_info = get_model_info()
+            if model_info:
+                print(f"   Model: {model_info['model_name']} ({model_info['description']})")
+                print(f"   Device: {model_info['device']}")
+
     os.makedirs(args.output, exist_ok=True)
-    stats = process_dataset(args.input, args.output, downscale_long=args.downscale_long, min_area_frac=args.min_area_frac)
+    stats = process_dataset(args.input, args.output, 
+                           downscale_long=args.downscale_long, 
+                           min_area_frac=args.min_area_frac,
+                           use_sam2=use_sam2)
     print(json.dumps(stats, indent=2))
 
 if __name__ == "__main__":
