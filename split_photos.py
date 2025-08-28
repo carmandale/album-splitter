@@ -300,32 +300,33 @@ def analyze_page(page_path, out_dir, params):
     small_h, small_w = page_small.shape[:2]
     page_small, offx, offy = remove_outer_margin(page_small, frac=0.01)
 
-    prob = build_photo_likelihood(page_small)
-    mask = threshold_mask(prob)
-    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (7,7))
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel, iterations=2)
-    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=1)
-    mask = fill_holes(mask)
-
-    min_area_small = (small_w*small_h) * params["min_area_frac"]
-    num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
-    keep = np.zeros_like(mask)
-    for i in range(1, num_labels):
-        if stats[i, cv2.CC_STAT_AREA] >= min_area_small:
-            keep[labels==i] = 255
-    mask = keep
-
-    markers = watershed_split(page_small, mask)
+    # Use hybrid SAM2/OpenCV segmentation
+    use_sam2 = params.get("use_sam2", True)
+    masks, method_used, debug_data = segment_photos(page_small, params, use_sam2)
+    
+    # Convert masks to component format for existing pipeline
     comps = {}
-    for lab in np.unique(markers):
-        if lab <= 1: continue
-        comp = (markers==lab).astype(np.uint8)*255
-        area = int(comp.sum()//255)
-        if area < min_area_small: continue
-        comps[lab] = comp
-
-    if not comps:
+    min_area_small = (small_w * small_h) * params["min_area_frac"]
+    for i, mask in enumerate(masks, start=2):
+        area = int(mask.sum() // 255)
+        if area >= min_area_small:
+            comps[i] = mask
+    
+    if not comps and debug_data is not None:
+        # Fallback: use the combined mask from OpenCV
+        mask, prob = debug_data
         comps[2] = mask.copy()
+    elif not comps:
+        # No masks found at all - create a dummy mask
+        comps[2] = np.zeros((small_h, small_w), dtype=np.uint8)
+    
+    # Set debug data for visualization (for OpenCV fallback compatibility)
+    if debug_data is not None:
+        mask, prob = debug_data
+    else:
+        # Create dummy debug data for SAM2 case
+        mask = np.zeros((small_h, small_w), dtype=np.uint8)
+        prob = np.zeros((small_h, small_w), dtype=np.float32)
 
     boxes_small = []
     comp_masks_small = []
