@@ -2,6 +2,13 @@
 import os, cv2, numpy as np, json, csv, math, glob, pathlib, datetime
 from dataclasses import dataclass, asdict
 
+# Optional SAM2 import - will use fallback if not available
+try:
+    from sam2_segmentation import segment_with_sam2, initialize_sam2, get_model_info
+    SAM2_AVAILABLE = True
+except ImportError:
+    SAM2_AVAILABLE = False
+
 IMAGE_EXTS = {'.jpg','.jpeg','.png','.tif','.tiff','.bmp','.webp'}
 
 @dataclass
