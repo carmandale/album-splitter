@@ -207,7 +207,7 @@ class TestVLMAnalyzer:
             
             analyzer = VLMAnalyzer()
             
-            with pytest.raises(ValueError, match="Invalid JSON response"):
+            with pytest.raises(ValueError, match="No JSON object found in response"):
                 analyzer._parse_json_response("invalid json", AlbumPageAnalysis)
     
     @patch.object(VLMAnalyzer, '_make_api_request')
