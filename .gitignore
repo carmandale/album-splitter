@@ -1,1 +1,9 @@
 __pycache__/
+
+# Model files (too large for GitHub)
+models/
+*.pt
+*.pth
+
+# Test outputs  
+sample_output*/
