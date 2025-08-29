@@ -1,7 +1,7 @@
 # Multi-Model Photo Detection System
 
 **Created:** 2025-08-29  
-**GitHub Issue:** #001  
+**GitHub Issue:** [#1](https://github.com/carmandale/album-splitter/issues/1)  
 **Status:** Planning
 
 ## Overview
