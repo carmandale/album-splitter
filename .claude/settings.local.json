@@ -2,7 +2,9 @@
   "permissions": {
     "allow": [
       "Bash(~/.agent-os/scripts/work-session-manager.sh commit:*)",
-      "Bash(uv run:*)"
+      "Bash(uv run:*)",
+      "Bash(uv add:*)",
+      "Bash(uv pip install:*)"
     ],
     "deny": [],
     "ask": []
