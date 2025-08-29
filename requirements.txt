@@ -6,3 +6,9 @@ sam2>=1.0.0
 torch>=2.0.0
 torchvision>=0.15.0
 pillow>=9.0.0
+
+# Multi-Model Detection dependencies
+openai>=1.0.0
+anthropic>=0.8.0
+pydantic>=2.0.0
+tenacity>=8.0.0
