@@ -103,12 +103,12 @@ class TestVLMAnalyzer:
             analyzer = VLMAnalyzer()
             
             # Simulate times that require rate limiting
-            mock_time.side_effect = [0, 0.5, 1.5]  # last_request=0, current=0.5, after_sleep=1.5
+            mock_time.side_effect = [0.5, 1.5]  # current=0.5, after_sleep=1.5
             
             analyzer.last_request_time = 0
             analyzer._rate_limit_check()
             
-            # Should sleep for 0.5 seconds (1.0 - 0.5)
+            # Should sleep for 0.5 seconds (1.0 - 0.5)  
             mock_sleep.assert_called_once_with(0.5)
     
     @patch('vlm_analyzer.openai')
