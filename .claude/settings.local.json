@@ -6,7 +6,8 @@
       "Bash(uv add:*)",
       "Bash(uv pip install:*)",
       "Read(/Users/dalecarman/.agent-os/workflow-modules/**)",
-      "Bash(find:*)"
+      "Bash(find:*)",
+      "Read(/Users/dalecarman/.agent-os/workflow-modules/**)"
     ],
     "deny": [],
     "ask": []
