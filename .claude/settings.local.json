@@ -4,7 +4,9 @@
       "Bash(~/.agent-os/scripts/work-session-manager.sh commit:*)",
       "Bash(uv run:*)",
       "Bash(uv add:*)",
-      "Bash(uv pip install:*)"
+      "Bash(uv pip install:*)",
+      "Read(/Users/dalecarman/.agent-os/workflow-modules/**)",
+      "Bash(find:*)"
     ],
     "deny": [],
     "ask": []
